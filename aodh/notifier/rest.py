@@ -145,8 +145,7 @@ class RestAlarmNotifier(notifier.AlarmNotifier):
         headers['content-type'] = 'application/json'
         kwargs = {'data': json.dumps(body),
                   'headers': headers,
-                  'timeout': self.conf.rest_notifier_timeout or None,
-                  'allow_redirects': self.conf.rest_notifier_follow_redirects}
+                  'timeout': self.conf.rest_notifier_timeout or None}
 
         # FIXME(rhonjo): Retries are automatically done by urllib3 in requests
         # library. However, there's no interval between retries in urllib3
@@ -155,11 +154,12 @@ class RestAlarmNotifier(notifier.AlarmNotifier):
         max_retries = self.conf.rest_notifier_max_retries
         session = requests.Session()
 
+        options = urlparse.parse_qs(action.query)
         if action.scheme == 'https':
             default_verify = int(self.conf.rest_notifier_ssl_verify)
-            options = urlparse.parse_qs(action.query)
             verify = bool(int(options.get('aodh-alarm-ssl-verify',
                                           [default_verify])[-1]))
+
             if verify and self.conf.rest_notifier_ca_bundle_certificate_path:
                 verify = self.conf.rest_notifier_ca_bundle_certificate_path
             kwargs['verify'] = verify
@@ -172,6 +172,11 @@ class RestAlarmNotifier(notifier.AlarmNotifier):
             adapter = self._build_tls_adapter(verify, max_retries)
         else:
             adapter = self._build_adapter(max_retries=max_retries)
+
+        default_redirects = self.conf.rest_notifier_follow_redirects
+        redirects = bool(int(options.get('follow-redirects',
+                                         [default_redirects])[-1]))
+        kwargs['allow_redirects'] = redirects
 
         session.mount(action.geturl(), adapter)
 

@@ -1,0 +1,7 @@
+---
+features:
+  - |
+    The REST alarm notifier (``http``, ``https``, ``trust+http`` and
+    ``trust+https`` actions) now supports the ``follow-reqirects`` option.
+    The option is part of the query parameters of action URL. It defaults to
+    the ``[DEFAULT] rest_notifier_follow_redirects`` option in server.
