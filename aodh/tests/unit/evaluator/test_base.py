@@ -12,6 +12,7 @@
 # WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 # License for the specific language governing permissions and limitations
 # under the License.
+import contextlib
 import datetime
 from unittest import mock
 
@@ -49,8 +50,15 @@ class TestEvaluatorBaseClass(base.BaseTestCase):
         ev._record_change.assert_called_once_with(mock.ANY, mock.ANY)
         self.assertTrue(self.called)
 
-    @mock.patch.object(timeutils, 'utcnow')
-    def test_base_time_constraints(self, mock_utcnow):
+    @contextlib.contextmanager
+    def _mock_utcnow(self, *args, **kwargs):
+        with mock.patch.object(timeutils, 'utcnow') as mock_utcnow:
+            mock_utcnow.return_value = datetime.datetime(
+                *args, **kwargs, tzinfo=datetime.UTC)
+            yield mock_utcnow
+            mock_utcnow.assert_called_once_with(with_timezone=True)
+
+    def test_base_time_constraints(self):
         alarm = mock.MagicMock()
         alarm.time_constraints = [
             {'name': 'test',
@@ -65,17 +73,16 @@ class TestEvaluatorBaseClass(base.BaseTestCase):
              'timezone': ''},
         ]
         cls = evaluator.Evaluator
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 1, 12, 0, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 1, 12, 0, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
 
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 2, 1, 0, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 2, 1, 0, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
 
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 2, 5, 0, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 2, 5, 0, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
 
-    @mock.patch.object(timeutils, 'utcnow')
-    def test_base_time_constraints_by_month(self, mock_utcnow):
+    def test_base_time_constraints_by_month(self):
         alarm = mock.MagicMock()
         alarm.time_constraints = [
             {'name': 'test',
@@ -85,11 +92,10 @@ class TestEvaluatorBaseClass(base.BaseTestCase):
              'timezone': ''},
         ]
         cls = evaluator.Evaluator
-        mock_utcnow.return_value = datetime.datetime(2015, 3, 31, 11, 30, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2015, 3, 31, 11, 30, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
 
-    @mock.patch.object(timeutils, 'utcnow')
-    def test_base_time_constraints_complex(self, mock_utcnow):
+    def test_base_time_constraints_complex(self):
         alarm = mock.MagicMock()
         alarm.time_constraints = [
             {'name': 'test',
@@ -103,43 +109,48 @@ class TestEvaluatorBaseClass(base.BaseTestCase):
         cls = evaluator.Evaluator
 
         # test minutes inside
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 3, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 31, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 57, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 5, 3, 3, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 3, 31, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 3, 57, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
 
         # test minutes outside
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 2, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 4, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 58, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 5, 3, 2, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 3, 4, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 3, 58, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
 
         # test hours inside
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 3, 31, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 5, 31, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 11, 31, 0)
-        self.assertTrue(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 5, 3, 31, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 5, 31, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 11, 31, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
 
         # test hours outside
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 1, 31, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 4, 31, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 5, 12, 31, 0)
-        self.assertFalse(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 5, 1, 31, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
 
-    @mock.patch.object(timeutils, 'utcnow')
-    def test_base_time_constraints_timezone(self, mock_utcnow):
+        with self._mock_utcnow(2014, 1, 5, 4, 31, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
+
+        with self._mock_utcnow(2014, 1, 5, 12, 31, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
+
+    def test_base_time_constraints_timezone(self):
         alarm = mock.MagicMock()
         cls = evaluator.Evaluator
-        mock_utcnow.return_value = datetime.datetime(2014, 1, 1, 11, 0, 0)
-
         alarm.time_constraints = [
             {'name': 'test',
              'description': 'test',
@@ -147,7 +158,8 @@ class TestEvaluatorBaseClass(base.BaseTestCase):
              'duration': 10800,  # 3 hours
              'timezone': 'Europe/Ljubljana'}
         ]
-        self.assertTrue(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 1, 11, 0, 0):
+            self.assertTrue(cls.within_time_constraint(alarm))
 
         alarm.time_constraints = [
             {'name': 'test2',
@@ -156,4 +168,5 @@ class TestEvaluatorBaseClass(base.BaseTestCase):
              'duration': 10800,  # 3 hours
              'timezone': 'US/Eastern'}
         ]
-        self.assertFalse(cls.within_time_constraint(alarm))
+        with self._mock_utcnow(2014, 1, 1, 11, 0, 0):
+            self.assertFalse(cls.within_time_constraint(alarm))
