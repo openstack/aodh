@@ -1,6 +1,7 @@
 ---
 fixes:
   - |
+    [`bug 2173654 <https://bugs.launchpad.net/aodh/+bug/2173654>`_]
     Updating an alarm with ``PUT /v2/alarms/{alarm_id}`` without the
     ``evaluate_timestamp`` field no longer stores a NULL value, which made
     the evaluator skip the alarm forever. The ``evaluate_timestamp`` field
