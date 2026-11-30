@@ -262,10 +262,22 @@ class TestAlarmNotifier(tests_base.BaseTestCase):
         kwargs = self._notify_rest('http://host/action')
         self.assertIsNone(kwargs['timeout'])
 
+    def test_notify_alarm_rest_action_redirects(self):
+        kwargs = self._notify_rest('http://host/action')
+        self.assertTrue(kwargs['allow_redirects'])
+        kwargs = self._notify_rest('http://host/action?follow-redirects=0')
+        self.assertFalse(kwargs['allow_redirects'])
+        kwargs = self._notify_rest('http://host/action?follow-redirects=1')
+        self.assertTrue(kwargs['allow_redirects'])
+
     def test_notify_alarm_rest_action_redirects_disabled(self):
         self.CONF.set_override('rest_notifier_follow_redirects', False)
         kwargs = self._notify_rest('http://host/action')
         self.assertFalse(kwargs['allow_redirects'])
+        kwargs = self._notify_rest('http://host/action?follow-redirects=0')
+        self.assertFalse(kwargs['allow_redirects'])
+        kwargs = self._notify_rest('http://host/action?follow-redirects=1')
+        self.assertTrue(kwargs['allow_redirects'])
 
     def test_notify_alarm_trust_action_redirects_disabled(self):
         session = mock.MagicMock()
