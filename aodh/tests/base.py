@@ -99,7 +99,8 @@ class BaseTestCase(base.BaseTestCase):
     def setup_messaging(self, conf, exchange=None):
         self.useFixture(oslo_messaging.conffixture.ConfFixture(conf))
         self.useFixture(WarningsFixture())
-        conf.set_override("notification_driver", ["messaging"])
+        conf.set_override("driver", ["messaging"],
+                          group="oslo_messaging_notifications")
         if not exchange:
             exchange = 'aodh'
         conf.set_override("control_exchange", exchange)
