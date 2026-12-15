@@ -20,6 +20,7 @@ import json as jsonlib
 import os
 from unittest import mock
 
+import cachetools
 import fixtures
 from oslo_utils import timeutils
 from oslo_utils import uuidutils
@@ -1625,7 +1626,10 @@ class TestAlarmsCompositeRule(TestAlarmsBase):
     def setUp(self):
         super().setUp()
         gnocchi_rule = gnocchi.AlarmGnocchiThresholdRule
-        gnocchi_rule._get_aggregation_methods.cache_clear()
+        # NOTE(tkajinam): Disable caching to avoid collisions between
+        # concurrent tests
+        self.useFixture(fixtures.MockPatchObject(
+            gnocchi_rule, 'cache', cachetools.TTLCache(maxsize=0, ttl=0)))
         self.sub_rule1 = {
             "type": "gnocchi_aggregation_by_metrics_threshold",
             "metrics": ['41869681-5776-46d6-91ed-cccc43b6e4e3',
