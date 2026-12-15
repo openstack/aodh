@@ -367,7 +367,7 @@ class Alarm(base.Base):
                 if limited and url.scheme in ('log', 'test'):
                     error = _('You are not authorized to create '
                               'action: %s') % action
-                    raise base.ClientSideError(error, status_code=401)
+                    raise base.ClientSideError(error, status_code=403)
 
     @classmethod
     def sample(cls):

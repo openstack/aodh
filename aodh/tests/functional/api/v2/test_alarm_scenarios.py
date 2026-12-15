@@ -465,7 +465,7 @@ class TestAlarms(TestAlarmsBase):
         }
         resp = self.post_json('/alarms', params=body, expect_errors=True,
                               headers=self.auth_headers)
-        self.assertEqual(401, resp.status_code)
+        self.assertEqual(403, resp.status_code)
         expected_msg = ("You are not authorized to create action: log://")
         self.assertEqual(expected_msg,
                          resp.json['error_message']['faultstring'])
@@ -487,7 +487,7 @@ class TestAlarms(TestAlarmsBase):
         }
         resp = self.post_json('/alarms', params=body, expect_errors=True,
                               headers=self.auth_headers)
-        self.assertEqual(401, resp.status_code)
+        self.assertEqual(403, resp.status_code)
         expected_msg = ("You are not authorized to create action: test://")
         self.assertEqual(expected_msg,
                          resp.json['error_message']['faultstring'])
