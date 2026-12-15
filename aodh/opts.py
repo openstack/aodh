@@ -58,6 +58,7 @@ def list_opts():
              aodh.api.OPTS,
              aodh.api.controllers.v2.alarm_rules.gnocchi.GNOCCHI_OPTS,
              aodh.api.controllers.v2.alarms.ALARM_API_OPTS)),
+        ('alarm', aodh.api.controllers.v2.alarms.ALARM_OPTS),
         ('coordination', aodh.coordination.OPTS),
         ('database', aodh.storage.OPTS),
         ('evaluator', aodh.service.EVALUATOR_OPTS),
