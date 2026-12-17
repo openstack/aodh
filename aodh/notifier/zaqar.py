@@ -72,16 +72,13 @@ class ZaqarAlarmNotifier(notifier.AlarmNotifier):
         return self._zendpoint
 
     def get_zaqar_client(self, conf=None):
-        try:
-            from zaqarclient.queues import client as zaqar_client
-            session = keystone_client.get_session()
-            endpoint = self._get_endpoint(session)
-            if conf is not None:
-                session = None
-            return zaqar_client.Client(
-                endpoint, version=2, conf=conf, session=session)
-        except Exception:
-            LOG.exception("Failed to connect to Zaqar service")
+        from zaqarclient.queues import client as zaqar_client
+        session = keystone_client.get_session()
+        endpoint = self._get_endpoint(session)
+        if conf is not None:
+            session = None
+        return zaqar_client.Client(
+            endpoint, version=2, conf=conf, session=session)
 
     def _get_presigned_client_conf(self, queue_info):
         queue_name = queue_info.get('queue_name', [''])[0]
@@ -162,12 +159,13 @@ class ZaqarAlarmNotifier(notifier.AlarmNotifier):
                 zaqar_client.subscription(queue_name, **subscription_data)
             # post the message to the queue
             queue.post(message)
+        except ImportError:
+            LOG.error("zaqarclient is not installed")
         except IndexError:
-            LOG.error("Required query option missing in action %s",
-                      action)
+            LOG.error("Required query option missing in action %s", action)
         except Exception:
-            LOG.exception("Unknown error occurred; Failed to post message to"
-                          " Zaqar queue")
+            LOG.exception("Unknown error occurred; Failed to post message to "
+                          "Zaqar queue")
 
 
 class TrustZaqarAlarmNotifier(trust.TrustAlarmNotifierMixin,
@@ -202,6 +200,8 @@ class TrustZaqarAlarmNotifier(trust.TrustAlarmNotifierMixin,
             client = self.get_zaqar_client(conf)
             queue = client.queue(queue_name)
             queue.post(message)
+        except ImportError:
+            LOG.error("zaqarclient is not installed")
         except Exception:
-            LOG.exception("Unknown error occurred; Failed to post message to"
-                          " Zaqar queue")
+            LOG.exception("Unknown error occurred; Failed to post message to "
+                          "Zaqar queue")
