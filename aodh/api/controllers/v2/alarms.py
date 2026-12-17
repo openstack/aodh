@@ -65,6 +65,16 @@ ALARM_API_OPTS = [
                     'non-positive number means no limit.'),
 ]
 
+ALARM_OPTS = [
+    cfg.ListOpt('enabled_actions',
+                help='List of the actions allowed. When empty, all available '
+                     'actions are allowed.'),
+    cfg.ListOpt('restricted_actions',
+                default=['log', 'test'],
+                help='List of the actions allowed only when segregation '
+                     'policy rule is met.')
+]
+
 state_kind = ["ok", "alarm", "insufficient data"]
 state_kind_enum = wtypes.Enum(str, *state_kind)
 severity_kind = ["low", "moderate", "critical"]
@@ -333,6 +343,9 @@ class Alarm(base.Base):
     @staticmethod
     def check_alarm_actions(alarm):
         max_actions = pecan.request.cfg.api.alarm_max_actions
+        enabled_actions = pecan.request.cfg.alarm.enabled_actions
+        restricted_actions = pecan.request.cfg.alarm.restricted_actions
+
         for state in state_kind:
             actions_name = state.replace(" ", "_") + '_actions'
             actions = getattr(alarm, actions_name)
@@ -364,7 +377,10 @@ class Alarm(base.Base):
                 if url.scheme not in ACTIONS_SCHEMA:
                     error = _("Unsupported action %s") % action
                     raise base.ClientSideError(error)
-                if limited and url.scheme in ('log', 'test'):
+                if enabled_actions and url.scheme not in enabled_actions:
+                    error = _("Action %s is disabled") % url.scheme
+                    raise base.ClientSideError(error, status_code=403)
+                if limited and url.scheme in restricted_actions:
                     error = _('You are not authorized to create '
                               'action: %s') % action
                     raise base.ClientSideError(error, status_code=403)

@@ -1,0 +1,9 @@
+---
+features:
+  - |
+    The new ``[alarm] enabled_actions`` option controls alarm actions allowed
+    to be used. When empty (default), all available actions are allowed.
+
+  - |
+    The new ``[alarm] restricted_actions`` option controls alarm actions
+    allowed only when the ``segregation`` policy rule is met.

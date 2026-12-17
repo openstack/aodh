@@ -448,6 +448,72 @@ class TestAlarms(TestAlarmsBase):
             "be set for gnocchi_resources_threshold type alarm",
             resp.json['error_message']['faultstring'])
 
+    def test_post_alarm_normal_user_set_http_actions(self):
+        body = {
+            'name': 'http_alarm_actions',
+            'type': 'gnocchi_aggregation_by_metrics_threshold',
+            RULE_KEY: {
+                'metrics': ['41869681-5776-46d6-91ed-cccc43b6e4e3',
+                            'a1fb80f4-c242-4f57-87c6-68f47521059e'],
+                'comparison_operator': 'le',
+                'aggregation_method': 'count',
+                'threshold': 50,
+                'evaluation_periods': '3',
+                'granularity': '180',
+            },
+            'alarm_actions': ['http://example.com']
+        }
+        self.post_json('/alarms', params=body, status=201,
+                       headers=self.auth_headers)
+        alarms = list(self.alarm_conn.get_alarms(name='http_alarm_actions'))
+        self.assertEqual(1, len(alarms))
+        self.assertEqual(['http://example.com'], alarms[0].alarm_actions)
+
+    def test_post_alarm_normal_user_set_http_actions_enabled(self):
+        self.CONF.set_override('enabled_actions', ['http'], group='alarm')
+        body = {
+            'name': 'http_alarm_actions',
+            'type': 'gnocchi_aggregation_by_metrics_threshold',
+            RULE_KEY: {
+                'metrics': ['41869681-5776-46d6-91ed-cccc43b6e4e3',
+                            'a1fb80f4-c242-4f57-87c6-68f47521059e'],
+                'comparison_operator': 'le',
+                'aggregation_method': 'count',
+                'threshold': 50,
+                'evaluation_periods': '3',
+                'granularity': '180',
+            },
+            'alarm_actions': ['http://example.com']
+        }
+        self.post_json('/alarms', params=body, status=201,
+                       headers=self.auth_headers)
+        alarms = list(self.alarm_conn.get_alarms(name='http_alarm_actions'))
+        self.assertEqual(1, len(alarms))
+        self.assertEqual(['http://example.com'], alarms[0].alarm_actions)
+
+    def test_post_alarm_normal_user_set_http_actions_disabled(self):
+        self.CONF.set_override('enabled_actions', ['https'], group='alarm')
+        body = {
+            'name': 'http_alarm_actions',
+            'type': 'gnocchi_aggregation_by_metrics_threshold',
+            RULE_KEY: {
+                'metrics': ['41869681-5776-46d6-91ed-cccc43b6e4e3',
+                            'a1fb80f4-c242-4f57-87c6-68f47521059e'],
+                'comparison_operator': 'le',
+                'aggregation_method': 'count',
+                'threshold': 50,
+                'evaluation_periods': '3',
+                'granularity': '180',
+            },
+            'alarm_actions': ['http://example.com']
+        }
+        resp = self.post_json('/alarms', params=body, expect_errors=True,
+                              headers=self.auth_headers)
+        self.assertEqual(403, resp.status_code)
+        expected_msg = ("Action http is disabled")
+        self.assertEqual(expected_msg,
+                         resp.json['error_message']['faultstring'])
+
     def test_post_alarm_normal_user_set_log_actions(self):
         body = {
             'name': 'log_alarm_actions',
@@ -509,12 +575,57 @@ class TestAlarms(TestAlarmsBase):
         }
         headers = self.auth_headers
         headers['X-Roles'] = 'admin'
-        self.post_json('/alarms', params=body, status=201,
-                       headers=headers)
+        self.post_json('/alarms', params=body, status=201, headers=headers)
         alarms = list(self.alarm_conn.get_alarms(name='admin_alarm_actions'))
         self.assertEqual(1, len(alarms))
-        self.assertEqual(['test://', 'log://'],
-                         alarms[0].alarm_actions)
+        self.assertEqual(['test://', 'log://'], alarms[0].alarm_actions)
+
+    def test_post_alarm_admin_user_set_http_actions_restricted(self):
+        self.CONF.set_override('restricted_actions', ['http'], group='alarm')
+        body = {
+            'name': 'http_alarm_actions',
+            'type': 'gnocchi_aggregation_by_metrics_threshold',
+            RULE_KEY: {
+                'metrics': ['41869681-5776-46d6-91ed-cccc43b6e4e3',
+                            'a1fb80f4-c242-4f57-87c6-68f47521059e'],
+                'comparison_operator': 'le',
+                'aggregation_method': 'count',
+                'threshold': 50,
+                'evaluation_periods': '3',
+                'granularity': '180',
+            },
+            'alarm_actions': ['http://example.com']
+        }
+        headers = self.auth_headers
+        headers['X-Roles'] = 'admin'
+        self.post_json('/alarms', params=body, status=201, headers=headers)
+        alarms = list(self.alarm_conn.get_alarms(name='http_alarm_actions'))
+        self.assertEqual(1, len(alarms))
+        self.assertEqual(['http://example.com'], alarms[0].alarm_actions)
+
+    def test_post_alarm_normal_user_set_http_actions_restricted(self):
+        self.CONF.set_override('restricted_actions', ['http'], group='alarm')
+        body = {
+            'name': 'http_alarm_actions',
+            'type': 'gnocchi_aggregation_by_metrics_threshold',
+            RULE_KEY: {
+                'metrics': ['41869681-5776-46d6-91ed-cccc43b6e4e3',
+                            'a1fb80f4-c242-4f57-87c6-68f47521059e'],
+                'comparison_operator': 'le',
+                'aggregation_method': 'count',
+                'threshold': 50,
+                'evaluation_periods': '3',
+                'granularity': '180',
+            },
+            'alarm_actions': ['http://example.com']
+        }
+        resp = self.post_json('/alarms', params=body, expect_errors=True,
+                              headers=self.auth_headers)
+        self.assertEqual(403, resp.status_code)
+        expected_msg = ("You are not authorized to create action: "
+                        "http://example.com")
+        self.assertEqual(expected_msg,
+                         resp.json['error_message']['faultstring'])
 
     def test_post_alarm_trust(self):
         json = {
